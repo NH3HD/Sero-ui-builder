@@ -3,353 +3,443 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Serotonin UI Builder</title>
+    <title>SeroUI Forge V2</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --bg-dark: #121212;
-            --bg-panel: #1e1e1e;
-            --accent: #007acc;
-            --text-main: #e0e0e0;
-            --text-muted: #888;
-            --border: #333;
+            /* Photoshop-like Dark Theme Palette */
+            --bg-app: #2b2b2b;
+            --bg-panel-dark: #323232;
+            --bg-panel-light: #3d3d3d;
+            --bg-input: #222222;
+            --accent-blue: #0078d7;
+            --text-primary: #ececec;
+            --text-secondary: #a0a0a0;
+            --border-color: #1c1c1c;
+            --canvas-grid: #222;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        
-        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 13px; }
+        body { background-color: var(--bg-app); color: var(--text-primary); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 
-        /* --- SIDEBAR LEFT (TOOLS) --- */
-        .sidebar { width: 250px; background-color: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 15px; }
-        .sidebar h3 { margin-bottom: 15px; color: var(--accent); text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; }
-        
-        .tool-btn {
-            background: #2d2d2d; border: 1px solid var(--border); color: var(--text-main);
-            padding: 10px; margin-bottom: 8px; cursor: pointer; text-align: left;
-            transition: 0.2s; display: flex; align-items: center; border-radius: 4px;
+        /* --- TOP BAR --- */
+        .top-bar {
+            height: 35px; background: var(--bg-panel-dark); border-bottom: 1px solid var(--border-color);
+            display: flex; align-items: center; padding: 0 15px; justify-content: space-between;
         }
-        .tool-btn:hover { background: #3d3d3d; border-color: var(--accent); }
-        .tool-btn i { margin-right: 10px; width: 20px; text-align: center; }
+        .app-title { font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 10px;}
+        .view-switcher { display: flex; background: var(--bg-input); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color); }
+        .view-btn {
+            padding: 6px 12px; cursor: pointer; background: var(--bg-panel-light); color: var(--text-secondary); border: none;
+            transition: 0.2s; display: flex; align-items: center; gap: 6px;
+        }
+        .view-btn.active { background: var(--accent-blue); color: white; }
+        .view-btn:hover:not(.active) { background: #4a4a4a; }
 
-        /* --- MAIN PREVIEW AREA --- */
-        .main-area { flex: 1; display: flex; flex-direction: column; background-color: #0f0f0f; position: relative; }
-        .toolbar { height: 50px; background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+        /* --- MAIN LAYOUT --- */
+        .main-content { flex: 1; display: flex; overflow: hidden; position: relative; }
+
+        /* --- LEFT TOOLBAR (Photoshop style) --- */
+        .toolbar-left {
+            width: 50px; background: var(--bg-panel-dark); border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column; align-items: center; padding-top: 10px; gap: 5px;
+        }
+        .tool-icon {
+            width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+            color: var(--text-secondary); cursor: pointer; border-radius: 4px; transition: 0.2s;
+            font-size: 16px; position: relative;
+        }
+        .tool-icon:hover { background: var(--bg-panel-light); color: var(--text-primary); }
+        /* Tooltip hack */
+        .tool-icon:hover::after {
+            content: attr(data-tooltip); position: absolute; left: 45px; background: var(--bg-input);
+            padding: 4px 8px; border: 1px solid var(--border-color); white-space: nowrap; z-index: 100;
+            border-radius: 3px; font-size: 11px;
+        }
+
+        /* --- CENTER CANVAS AREA --- */
+        .canvas-area { flex: 1; background: var(--canvas-grid); position: relative; overflow: hidden; }
         
-        .preview-canvas { 
-            flex: 1; padding: 40px; overflow-y: auto; 
-            background-image: radial-gradient(#333 1px, transparent 1px);
+        /* UI Canvas Mode */
+        #uiCanvas {
+            width: 100%; height: 100%; position: relative;
+            background-image: linear-gradient(var(--border-color) 1px, transparent 1px), linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
             background-size: 20px 20px;
         }
-
-        /* Simulação da Janela do Menu */
-        .menu-mockup {
-            width: 400px; margin: 0 auto; background: #1a1a1a; 
-            border: 1px solid var(--accent); border-radius: 4px; overflow: hidden;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
-        }
-        .menu-header { background: var(--accent); color: white; padding: 10px; font-weight: bold; font-size: 0.9rem; }
-        .menu-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; min-height: 200px; }
-
-        /* Elementos Visuais no Mockup */
-        .mock-item { 
-            background: #252525; padding: 8px 12px; border-radius: 3px; border: 1px solid #333;
-            cursor: pointer; position: relative; user-select: none;
-        }
-        .mock-item:hover { border-color: #555; }
-        .mock-item.selected { border-color: var(--accent); background: #2a2a2a; }
-        .mock-item span { font-size: 0.85rem; }
-        .mock-type { font-size: 0.7rem; color: var(--text-muted); float: right; }
-        .delete-btn { 
-            position: absolute; right: -10px; top: -10px; background: #ff4444; 
-            width: 20px; height: 20px; border-radius: 50%; color: white; 
-            display: none; align-items: center; justify-content: center; font-size: 0.8rem;
-        }
-        .mock-item:hover .delete-btn { display: flex; }
-
-        /* --- SIDEBAR RIGHT (PROPERTIES & CODE) --- */
-        .properties-panel { width: 350px; background-color: var(--bg-panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
         
-        .prop-section { padding: 15px; border-bottom: 1px solid var(--border); }
-        .prop-section h4 { margin-bottom: 10px; color: var(--text-muted); font-size: 0.8rem; }
-        
-        .input-group { margin-bottom: 10px; }
-        .input-group label { display: block; font-size: 0.8rem; margin-bottom: 4px; color: #aaa; }
-        .input-group input, .input-group select { 
-            width: 100%; background: #252525; border: 1px solid #333; 
-            color: white; padding: 6px; border-radius: 3px; font-size: 0.9rem;
+        /* Logic Node Mode (Blender Style Base) */
+        #logicCanvas {
+            width: 100%; height: 100%; position: relative; display: none;
+            background-color: #232323;
+            background-image: radial-gradient(#3a3a3a 1px, transparent 1px);
+            background-size: 25px 25px;
         }
-        .input-group input:focus { border-color: var(--accent); outline: none; }
 
-        /* Code Area */
-        .code-area { flex: 1; display: flex; flex-direction: column; background: #111; overflow: hidden; }
-        .code-header { background: #252525; padding: 5px 15px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; }
-        textarea#luaCode { 
-            flex: 1; background: transparent; border: none; color: #a9b7c6; 
-            padding: 15px; font-family: 'Consolas', monospace; font-size: 0.85rem; resize: none; 
+        /* Draggable Elements on Canvas */
+        .canvas-element {
+            position: absolute; background: var(--bg-panel-light); border: 1px solid var(--border-color);
+            padding: 8px 12px; border-radius: 4px; cursor: move; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            display: flex; align-items: center; gap: 8px; min-width: 150px; user-select: none;
+        }
+        .canvas-element.selected { border: 1px solid var(--accent-blue); box-shadow: 0 0 0 1px var(--accent-blue); }
+        .elem-icon { color: var(--accent-blue); }
+        .elem-label { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .elem-type { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; }
+
+        /* --- RIGHT PANELS --- */
+        .panels-right {
+            width: 300px; background: var(--bg-panel-dark); border-left: 1px solid var(--border-color);
+            display: flex; flex-direction: column;
+        }
+        .panel-section { border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; max-height: 50%; }
+        .panel-header {
+            background: var(--bg-panel-light); padding: 6px 10px; font-weight: 600; color: var(--text-secondary);
+            text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; border-bottom: 1px solid var(--border-color);
+        }
+        .panel-body { padding: 10px; overflow-y: auto; flex: 1; }
+
+        /* Inputs */
+        .prop-row { display: flex; align-items: center; margin-bottom: 8px; gap: 10px; }
+        .prop-label { flex: 0 0 70px; color: var(--text-secondary); text-align: right; }
+        .prop-input {
+            flex: 1; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-primary);
+            padding: 4px 8px; border-radius: 3px;
+        }
+        .prop-input:focus { border-color: var(--accent-blue); outline: none; }
+
+        /* Code Editor area */
+        .code-editor-container { flex: 1; display: flex; flex-direction: column; background: #1e1e1e; }
+        textarea#luaCode {
+            flex: 1; background: transparent; border: none; color: #d4d4d4; padding: 10px;
+            font-family: 'Consolas', 'Courier New', monospace; resize: none; white-space: pre; overflow: auto;
         }
         textarea#luaCode:focus { outline: none; }
 
-        .btn-copy { background: var(--accent); border: none; color: white; padding: 4px 10px; border-radius: 3px; cursor: pointer; font-size: 0.75rem; }
-        .btn-copy:hover { opacity: 0.9; }
+        .btn-action {
+            background: var(--bg-panel-light); border: 1px solid var(--border-color); color: var(--text-primary);
+            padding: 4px 10px; border-radius: 3px; cursor: pointer; margin-top: 5px; width: 100%;
+        }
+        .btn-action:hover { background: var(--bg-input); border-color: var(--text-secondary); }
+        .btn-danger { background: #5a1e1e; border-color: #7a2e2e; }
+        .btn-danger:hover { background: #7a2e2e; }
 
     </style>
 </head>
 <body>
 
-    <div class="sidebar">
-        <h3>Serotonin Elements</h3>
-        <div class="tool-btn" onclick="addElement('Checkbox')"><i>☑</i> Checkbox</div>
-        <div class="tool-btn" onclick="addElement('SliderInt')"><i>━</i> Slider Int</div>
-        <div class="tool-btn" onclick="addElement('SliderFloat')"><i>━</i> Slider Float</div>
-        <div class="tool-btn" onclick="addElement('Dropdown')"><i>▼</i> Dropdown</div>
-        <div class="tool-btn" onclick="addElement('Multiselect')"><i>≣</i> Multiselect</div>
-        <div class="tool-btn" onclick="addElement('Colorpicker')"><i>🎨</i> Colorpicker</div>
-        <div class="tool-btn" onclick="addElement('Button')"><i>▢</i> Button</div>
-        <div class="tool-btn" onclick="addElement('InputText')"><i>I</i> Input Text</div>
-        <div class="tool-btn" onclick="addElement('Label')"><i>T</i> Text / Label</div>
+    <div class="top-bar">
+        <div class="app-title">
+            <i class="fa-solid fa-flask"></i> SeroUI Forge
+        </div>
+        <div class="view-switcher">
+            <button class="view-btn active" onclick="switchView('ui')"><i class="fa-solid fa-vector-square"></i> UI Canvas</button>
+            <button class="view-btn" onclick="switchView('logic')"><i class="fa-solid fa-diagram-project"></i> Logic Graph</button>
+        </div>
+        <div></div>
     </div>
 
-    <div class="main-area">
-        <div class="toolbar">
-            <span><b>Visual Designer</b> (Menu Structure)</span>
-            <span style="font-size: 0.8rem; color: #666;">Drag & Drop not implemented in V1</span>
+    <div class="main-content">
+        <div class="toolbar-left">
+            <div class="tool-icon" onclick="addElement('Checkbox')" data-tooltip="Checkbox"><i class="fa-regular fa-square-check"></i></div>
+            <div class="tool-icon" onclick="addElement('SliderInt')" data-tooltip="Slider Int"><i class="fa-solid fa-sliders"></i></div>
+            <div class="tool-icon" onclick="addElement('SliderFloat')" data-tooltip="Slider Float"><i class="fa-solid fa-percent"></i></div>
+            <div class="tool-icon" onclick="addElement('Dropdown')" data-tooltip="Dropdown"><i class="fa-regular fa-caret-square-down"></i></div>
+            <div class="tool-icon" onclick="addElement('Multiselect')" data-tooltip="Multiselect"><i class="fa-solid fa-list-check"></i></div>
+            <div class="tool-icon" onclick="addElement('Colorpicker')" data-tooltip="Colorpicker"><i class="fa-solid fa-palette"></i></div>
+            <div class="tool-icon" onclick="addElement('Button')" data-tooltip="Button"><i class="fa-solid fa-square"></i></div>
+            <div class="tool-icon" onclick="addElement('InputText')" data-tooltip="Input Text"><i class="fa-solid fa-font"></i></div>
+            <div class="tool-icon" onclick="addElement('Label')" data-tooltip="Label/Text"><i class="fa-solid fa-paragraph"></i></div>
         </div>
-        <div class="preview-canvas">
-            <div class="menu-mockup">
-                <div class="menu-header" id="headerPreview">Tab > Container</div>
-                <div class="menu-body" id="componentList">
+
+        <div class="canvas-area">
+            <div id="uiCanvas" ondrop="drop(event)" ondragover="allowDrop(event)">
+                </div>
+            <div id="logicCanvas">
+                <div style="position: absolute; top: 20px; left: 20px; background: #444; padding: 10px; border-radius: 5px; border: 2px solid #555; color: #aaa;">
+                    <i class="fa-solid fa-info-circle"></i> Node Logic Editor (Blender Style) - Coming in V3
+                </div>
+            </div>
+        </div>
+
+        <div class="panels-right">
+            <div class="panel-section" style="flex: 2;">
+                <div class="panel-header">Properties</div>
+                <div class="panel-body" id="propertiesBody">
+                    <div id="globalSettings">
+                        <div class="prop-row"><label class="prop-label">Tab</label><input class="prop-input" type="text" id="globTab" value="Visuals" oninput="updateGlobal()"></div>
+                        <div class="prop-row"><label class="prop-label">Container</label><input class="prop-input" type="text" id="globCont" value="Main" oninput="updateGlobal()"></div>
                     </div>
-            </div>
-        </div>
-    </div>
+                    
+                    <div id="itemSettings" style="display:none;">
+                         <div style="margin-bottom: 10px; font-weight: bold; color: var(--accent-blue);" id="propHeaderType">TYPE</div>
+                        <div class="prop-row"><label class="prop-label">Label</label><input class="prop-input" type="text" id="propLabel" oninput="updateCurrentItem()"></div>
+                        
+                        <div class="prop-row"><label class="prop-label">Pos X</label><input class="prop-input" type="number" id="posX" readonly></div>
+                        <div class="prop-row"><label class="prop-label">Pos Y</label><input class="prop-input" type="number" id="posY" readonly></div>
 
-    <div class="properties-panel">
-        <div class="prop-section">
-            <h4>Global Settings</h4>
-            <div class="input-group">
-                <label>Tab Name</label>
-                <input type="text" id="globalTab" value="Visuals" oninput="updateGlobal()">
-            </div>
-            <div class="input-group">
-                <label>Container Name</label>
-                <input type="text" id="globalCont" value="Main" oninput="updateGlobal()">
-            </div>
-        </div>
-
-        <div class="prop-section" id="itemProps" style="display:none;">
-            <h4>Item Properties (<span id="propType"></span>)</h4>
-            <div class="input-group">
-                <label>Label / Name</label>
-                <input type="text" id="propLabel" oninput="updateCurrentItem()">
-            </div>
-            
-            <div class="input-group" id="groupOptions" style="display:none;">
-                <label>Options (Comma separated)</label>
-                <input type="text" id="propOptions" placeholder="Option 1, Option 2" oninput="updateCurrentItem()">
-            </div>
-            
-            <div class="input-group" id="groupMinMax" style="display:none;">
-                <div style="display:flex; gap:5px;">
-                    <div><label>Min</label><input type="number" id="propMin" value="0" oninput="updateCurrentItem()"></div>
-                    <div><label>Max</label><input type="number" id="propMax" value="100" oninput="updateCurrentItem()"></div>
+                        <div id="dynOptions" style="display:none;">
+                             <div class="prop-row"><label class="prop-label">Options</label><input class="prop-input" type="text" id="propOpts" placeholder="Comma separated" oninput="updateCurrentItem()"></div>
+                        </div>
+                        <div id="dynMinMax" style="display:none;">
+                             <div class="prop-row"><label class="prop-label">Min</label><input class="prop-input" type="number" id="propMin" oninput="updateCurrentItem()"></div>
+                             <div class="prop-row"><label class="prop-label">Max</label><input class="prop-input" type="number" id="propMax" oninput="updateCurrentItem()"></div>
+                        </div>
+                        <div id="dynDefault" style="display:none;">
+                             <div class="prop-row"><label class="prop-label">Default</label><input class="prop-input" type="text" id="propDef" oninput="updateCurrentItem()"></div>
+                        </div>
+                        <button class="btn-action btn-danger" onclick="deleteCurrentItem()">Delete Element</button>
+                    </div>
                 </div>
             </div>
 
-            <div class="input-group" id="groupDefault" style="display:none;">
-                <label>Default Value</label>
-                <input type="text" id="propDefault" oninput="updateCurrentItem()">
+            <div class="panel-section" style="flex: 3;">
+                <div class="panel-header" style="display: flex; justify-content: space-between;">
+                    <span>Generated Lua</span>
+                    <i class="fa-solid fa-copy" style="cursor: pointer;" onclick="copyCode()" title="Copy to clipboard"></i>
+                </div>
+                <div class="code-editor-container">
+                    <textarea id="luaCode" readonly></textarea>
+                </div>
             </div>
-        </div>
-
-        <div class="code-area">
-            <div class="code-header">
-                <span>Lua Output</span>
-                <button class="btn-copy" onclick="copyCode()">Copy Code</button>
-            </div>
-            <textarea id="luaCode" readonly></textarea>
         </div>
     </div>
 
     <script>
-        // --- DATA STRUCTURE ---
-        let config = {
-            tab: "Visuals",
-            container: "Main"
-        };
-        
+        // --- APP STATE ---
+        let config = { tab: "Visuals", container: "Main" };
         let components = [];
         let selectedId = null;
+        let currentView = 'ui';
+
+        // --- DRAG & DROP STATE ---
+        let isDragging = false;
+        let dragItem = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        // --- VIEW SWITCHING ---
+        function switchView(view) {
+            currentView = view;
+            document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById('uiCanvas').style.display = view === 'ui' ? 'block' : 'none';
+            document.getElementById('logicCanvas').style.display = view === 'logic' ? 'block' : 'none';
+        }
 
         // --- CORE FUNCTIONS ---
-
         function addElement(type) {
             const id = Date.now();
+            // Initial position (stacked nicely)
+            const startX = 20;
+            const startY = 20 + (components.length * 45);
+
             const newItem = {
-                id: id,
-                type: type,
-                label: `New ${type}`,
-                options: "Option 1, Option 2",
-                min: 0,
-                max: 100,
-                defaultVal: getDefaultValue(type)
+                id: id, type: type, label: `New ${type}`,
+                options: "Option 1, Option 2", min: 0, max: 100,
+                defaultVal: getDefaultValue(type),
+                x: startX, y: startY
             };
             components.push(newItem);
-            renderList();
+            renderCanvasElement(newItem);
             selectItem(id);
             generateCode();
         }
 
         function getDefaultValue(type) {
-            if(type === 'SliderInt') return 50;
-            if(type === 'SliderFloat') return 1.0;
-            if(type === 'Dropdown') return 0; // index
-            if(type === 'InputText') return "Text";
+            if(type.includes('Slider')) return 50;
+            if(type === 'Dropdown') return 0;
+            if(type === 'InputText') return "text";
             return 0;
         }
 
-        function deleteItem(e, id) {
-            e.stopPropagation(); // Prevents selecting when clicking delete
-            components = components.filter(c => c.id !== id);
-            if (selectedId === id) {
-                selectedId = null;
-                document.getElementById('itemProps').style.display = 'none';
-            }
-            renderList();
+        function deleteCurrentItem() {
+            if(!selectedId) return;
+            const el = document.getElementById(`el-${selectedId}`);
+            if(el) el.remove();
+            components = components.filter(c => c.id !== selectedId);
+            selectedId = null;
+            showGlobalProps();
             generateCode();
         }
 
-        function selectItem(id) {
-            selectedId = id;
-            const item = components.find(c => c.id === id);
-            if (!item) return;
-
-            // Update Mockup UI selection
-            document.querySelectorAll('.mock-item').forEach(el => el.classList.remove('selected'));
-            document.getElementById(`item-${id}`).classList.add('selected');
-
-            // Show Properties
-            document.getElementById('itemProps').style.display = 'block';
-            document.getElementById('propType').innerText = item.type;
+        // --- CANVAS RENDERING & DRAG LOGIC ---
+        function renderCanvasElement(item) {
+            const el = document.createElement('div');
+            el.className = 'canvas-element';
+            el.id = `el-${item.id}`;
+            el.style.left = item.x + 'px';
+            el.style.top = item.y + 'px';
+            el.innerHTML = getElementIcon(item.type) + `<span class="elem-label">${item.label}</span><span class="elem-type">${item.type}</span>`;
             
-            // Populate Inputs
-            document.getElementById('propLabel').value = item.label;
+            // Mouse Events for Dragging
+            el.addEventListener('mousedown', (e) => startDrag(e, item.id));
             
-            // Toggle Logic
-            const showOpts = ['Dropdown', 'Multiselect'].includes(item.type);
-            const showMinMax = ['SliderInt', 'SliderFloat'].includes(item.type);
-            const showDef = ['SliderInt', 'SliderFloat', 'InputText'].includes(item.type);
-
-            document.getElementById('groupOptions').style.display = showOpts ? 'block' : 'none';
-            if(showOpts) document.getElementById('propOptions').value = item.options;
-
-            document.getElementById('groupMinMax').style.display = showMinMax ? 'block' : 'none';
-            if(showMinMax) {
-                document.getElementById('propMin').value = item.min;
-                document.getElementById('propMax').value = item.max;
-            }
-
-            document.getElementById('groupDefault').style.display = showDef ? 'block' : 'none';
-            if(showDef) document.getElementById('propDefault').value = item.defaultVal;
+            document.getElementById('uiCanvas').appendChild(el);
         }
 
+        function getElementIcon(type) {
+            let icon = 'fa-square';
+            if(type.includes('Check')) icon = 'fa-square-check';
+            if(type.includes('Slider')) icon = 'fa-sliders';
+            if(type.includes('Drop')) icon = 'fa-caret-square-down';
+            if(type.includes('Multi')) icon = 'fa-list-check';
+            if(type.includes('Color')) icon = 'fa-palette';
+            if(type.includes('Input')) icon = 'fa-font';
+            if(type.includes('Label')) icon = 'fa-paragraph';
+            return `<i class="fa-solid ${icon} elem-icon"></i>`;
+        }
+
+        // Global Mouse Move/Up handler for dragging
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging || !dragItem) return;
+            e.preventDefault();
+            const canvasRect = document.getElementById('uiCanvas').getBoundingClientRect();
+            let newX = e.clientX - canvasRect.left - dragOffsetX;
+            let newY = e.clientY - canvasRect.top - dragOffsetY;
+            
+            // Snap to grid (optional, 10px grid)
+            newX = Math.round(newX / 10) * 10;
+            newY = Math.round(newY / 10) * 10;
+            
+            // Boundary check (rudimentary)
+            newX = Math.max(0, newX); newY = Math.max(0, newY);
+
+            dragItem.style.left = newX + 'px';
+            dragItem.style.top = newY + 'px';
+            
+            // Update component data live
+            const comp = components.find(c => c.id === selectedId);
+            if(comp) {
+                comp.x = newX; comp.y = newY;
+                document.getElementById('posX').value = newX;
+                document.getElementById('posY').value = newY;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            if(isDragging) {
+                isDragging = false;
+                dragItem = null;
+                generateCode(); // Regenerate code on drop
+            }
+        });
+
+        function startDrag(e, id) {
+            e.stopPropagation();
+            selectItem(id);
+            isDragging = true;
+            dragItem = document.getElementById(`el-${id}`);
+            const rect = dragItem.getBoundingClientRect();
+            dragOffsetX = e.clientX - rect.left;
+            dragOffsetY = e.clientY - rect.top;
+        }
+
+        // --- PROPERTIES PANEL LOGIC ---
+        function selectItem(id) {
+            selectedId = id;
+            // Highlight on canvas
+            document.querySelectorAll('.canvas-element').forEach(el => el.classList.remove('selected'));
+            document.getElementById(`el-${id}`).classList.add('selected');
+            
+            // Show Item Props
+            document.getElementById('globalSettings').style.display = 'none';
+            document.getElementById('itemSettings').style.display = 'block';
+            
+            const item = components.find(c => c.id === id);
+            document.getElementById('propHeaderType').innerText = item.type.toUpperCase();
+            document.getElementById('propLabel').value = item.label;
+            document.getElementById('posX').value = item.x;
+            document.getElementById('posY').value = item.y;
+
+            // Toggle dynamic fields
+            const sOpt = ['Dropdown', 'Multiselect'].includes(item.type);
+            const sMM = item.type.includes('Slider');
+            const sDef = sMM || item.type === 'InputText';
+            
+            document.getElementById('dynOptions').style.display = sOpt?'block':'none';
+            if(sOpt) document.getElementById('propOpts').value = item.options;
+            
+            document.getElementById('dynMinMax').style.display = sMM?'block':'none';
+            if(sMM) { document.getElementById('propMin').value = item.min; document.getElementById('propMax').value = item.max; }
+
+            document.getElementById('dynDefault').style.display = sDef?'block':'none';
+            if(sDef) document.getElementById('propDef').value = item.defaultVal;
+        }
+
+        function showGlobalProps() {
+             document.querySelectorAll('.canvas-element').forEach(el => el.classList.remove('selected'));
+             selectedId = null;
+             document.getElementById('globalSettings').style.display = 'block';
+             document.getElementById('itemSettings').style.display = 'none';
+        }
+        
+        // Click on empty canvas background deselects items
+        document.getElementById('uiCanvas').addEventListener('mousedown', (e) => {
+            if(e.target === document.getElementById('uiCanvas')) showGlobalProps();
+        });
+
         function updateGlobal() {
-            config.tab = document.getElementById('globalTab').value;
-            config.container = document.getElementById('globalCont').value;
-            document.getElementById('headerPreview').innerText = `${config.tab} > ${config.container}`;
+            config.tab = document.getElementById('globTab').value;
+            config.container = document.getElementById('globCont').value;
             generateCode();
         }
 
         function updateCurrentItem() {
             if (!selectedId) return;
             const item = components.find(c => c.id === selectedId);
-            
             item.label = document.getElementById('propLabel').value;
-            item.options = document.getElementById('propOptions').value;
-            item.min = document.getElementById('propMin').value;
-            item.max = document.getElementById('propMax').value;
-            item.defaultVal = document.getElementById('propDefault').value;
+            if(document.getElementById('dynOptions').style.display !== 'none') item.options = document.getElementById('propOpts').value;
+            if(document.getElementById('dynMinMax').style.display !== 'none') {
+                item.min = document.getElementById('propMin').value;
+                item.max = document.getElementById('propMax').value;
+            }
+             if(document.getElementById('dynDefault').style.display !== 'none') item.defaultVal = document.getElementById('propDef').value;
 
-            // Update list text
-            document.querySelector(`#item-${selectedId} span`).innerText = item.label;
+            // Update canvas label
+            document.querySelector(`#el-${selectedId} .elem-label`).innerText = item.label;
             generateCode();
         }
 
-        // --- RENDERERS ---
-
-        function renderList() {
-            const list = document.getElementById('componentList');
-            list.innerHTML = '';
-            
-            components.forEach(c => {
-                const div = document.createElement('div');
-                div.className = 'mock-item';
-                div.id = `item-${c.id}`;
-                div.onclick = () => selectItem(c.id);
-                div.innerHTML = `
-                    <span>${c.label}</span>
-                    <span class="mock-type">${c.type}</span>
-                    <div class="delete-btn" onclick="deleteItem(event, ${c.id})">×</div>
-                `;
-                list.appendChild(div);
-            });
-        }
-
+        // --- CODE GENERATION ---
         function generateCode() {
-            let lua = `-- Generated by Serotonin UI Builder\n\n`;
+            let lua = `-- SeroUI Forge V2 Output\n-- NOTE: Serotonin uses layout stacking, so X/Y positions on canvas\n-- are for visual reference in the builder only.\n\n`;
             lua += `local Tab = "${config.tab}"\n`;
             lua += `local Cont = "${config.container}"\n\n`;
-            
             lua += `ui.newTab(Tab, Tab)\n`;
             lua += `ui.newContainer(Tab, Cont, "${config.container}", { autosize = true })\n\n`;
+            lua += `-- Elements sorted by vertical position in builder\n`;
 
-            components.forEach(c => {
-                const label = `"${c.label}"`;
-                
+            // Sort components based on Y position to mimic layout stack order
+            const sortedComps = [...components].sort((a, b) => a.y - b.y);
+
+            sortedComps.forEach(c => {
+                const lbl = `"${c.label}"`;
                 switch(c.type) {
-                    case 'Checkbox':
-                        lua += `ui.newCheckbox(Tab, Cont, ${label})\n`;
-                        break;
-                    case 'SliderInt':
-                        lua += `ui.newSliderInt(Tab, Cont, ${label}, ${c.min}, ${c.max}, ${c.defaultVal})\n`;
-                        break;
-                    case 'SliderFloat':
-                        lua += `ui.newSliderFloat(Tab, Cont, ${label}, ${c.min}, ${c.max}, ${c.defaultVal})\n`;
-                        break;
+                    case 'Checkbox': lua += `ui.newCheckbox(Tab, Cont, ${lbl})\n`; break;
+                    case 'SliderInt': lua += `ui.newSliderInt(Tab, Cont, ${lbl}, ${c.min}, ${c.max}, ${c.defaultVal})\n`; break;
+                    case 'SliderFloat': lua += `ui.newSliderFloat(Tab, Cont, ${lbl}, ${c.min}, ${c.max}, ${c.defaultVal})\n`; break;
                     case 'Dropdown':
-                        // Format options into Lua table: {"Op1", "Op2"}
-                        let opts = c.options.split(',').map(s => `"${s.trim()}"`).join(', ');
-                        lua += `ui.newDropdown(Tab, Cont, ${label}, {${opts}}, 0)\n`;
-                        break;
+                        let opts = c.options.split(',').map(s=>`"${s.trim()}"`).join(',');
+                        lua += `ui.newDropdown(Tab, Cont, ${lbl}, {${opts}}, 0)\n`; break;
                     case 'Multiselect':
-                        let mOpts = c.options.split(',').map(s => `"${s.trim()}"`).join(', ');
-                        lua += `ui.newMultiselect(Tab, Cont, ${label}, {${mOpts}})\n`;
-                        break;
-                    case 'Colorpicker':
-                        lua += `ui.newColorpicker(Tab, Cont, ${label}, {r=255, g=255, b=255, a=255})\n`;
-                        break;
-                    case 'Button':
-                        lua += `ui.newButton(Tab, Cont, ${label}, function()\n    print("Clicked ${c.label}")\nend)\n`;
-                        break;
-                    case 'InputText':
-                        lua += `ui.newInputText(Tab, Cont, ${label}, "${c.defaultVal}")\n`;
-                        break;
-                    case 'Label':
-                        lua += `ui.newLabel(Tab, Cont, ${label})\n`;
-                        break;
+                        let mOpts = c.options.split(',').map(s=>`"${s.trim()}"`).join(',');
+                        lua += `ui.newMultiselect(Tab, Cont, ${lbl}, {${mOpts}})\n`; break;
+                    case 'Colorpicker': lua += `ui.newColorpicker(Tab, Cont, ${lbl}, {r=255,g=255,b=255,a=255})\n`; break;
+                    case 'Button': lua += `ui.newButton(Tab, Cont, ${lbl}, function() end)\n`; break;
+                    case 'InputText': lua += `ui.newInputText(Tab, Cont, ${lbl}, "${c.defaultVal}")\n`; break;
+                    case 'Label': lua += `ui.newLabel(Tab, Cont, ${lbl})\n`; break;
                 }
             });
-
             document.getElementById('luaCode').value = lua;
         }
 
         function copyCode() {
-            const copyText = document.getElementById("luaCode");
-            copyText.select();
+            document.getElementById("luaCode").select();
             document.execCommand("copy");
-            alert("Lua code copied to clipboard!");
         }
 
-        // Initialize
-        updateGlobal();
+        // Init
+        generateCode();
     </script>
 </body>
 </html>
